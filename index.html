@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Production Release Dashboard Â· GoodLeap Technology Operations</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0D0829; color: #fff; min-height: 100vh; }
+  .glow-tr { position: fixed; top: -100px; right: -100px; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(71,43,164,0.3), transparent); pointer-events: none; }
+  .glow-bl { position: fixed; bottom: -100px; left: -100px; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(255,131,0,0.08), transparent); pointer-events: none; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem; position: relative; z-index: 1; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+  .badge { font-size: 11px; font-weight: 600; background: rgba(255,131,0,0.2); color: #FF8300; padding: 4px 10px; border-radius: 20px; letter-spacing: .06em; text-transform: uppercase; display: inline-block; margin-bottom: .5rem; }
+  h1 { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+  .sub { font-size: .875rem; color: #9CA3AF; margin-top: .25rem; }
+  .live { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: #4ADE80; margin-top: .5rem; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .refresh-btn { display: flex; align-items: center; gap: 6px; font-size: .875rem; color: #9CA3AF; border: 1px solid rgba(255,255,255,.1); padding: 8px 14px; border-radius: 8px; cursor: pointer; background: none; transition: all .15s; }
+  .refresh-btn:hover { color: #fff; border-color: rgba(255,255,255,.25); }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 2rem; }
+  @media(max-width:900px){ .stats { grid-template-columns: repeat(3,1fr); } }
+  @media(max-width:500px){ .stats { grid-template-columns: repeat(2,1fr); } }
+  .stat { background: rgba(255,255,255,.05); border-radius: 10px; padding: 14px 16px; }
+  .stat-label { font-size: .75rem; color: #6B7280; margin-bottom: 4px; }
+  .stat-val { font-size: 1.5rem; font-weight: 600; }
+  .c-white { color: #fff; } .c-green { color: #4ADE80; } .c-red { color: #F87171; } .c-amber { color: #FBD34D; }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 2rem; }
+  .tab { font-size: .8125rem; padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.15); color: #9CA3AF; cursor: pointer; background: none; transition: all .15s; }
+  .tab:hover { color: #fff; border-color: rgba(255,255,255,.3); }
+  .tab.active { background: #FF8300; color: #0D0829; border-color: #FF8300; font-weight: 600; }
+  .search { margin-left: auto; position: relative; }
+  .search input { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 7px 12px 7px 32px; font-size: .8125rem; color: #fff; width: 200px; }
+  .search input:focus { outline: none; border-color: rgba(255,131,0,.5); }
+  .search input::placeholder { color: #6B7280; }
+  .search-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #6B7280; font-size: 13px; }
+  .bu-section { margin-bottom: 2rem; }
+  .bu-header { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+  .bu-name { font-size: .7rem; font-weight: 600; color: #6B7280; text-transform: uppercase; letter-spacing: .1em; }
+  .bu-count { font-size: .7rem; color: #4B5563; background: rgba(255,255,255,.05); padding: 2px 8px; border-radius: 10px; }
+  .bu-line { flex: 1; height: 1px; background: rgba(255,255,255,.08); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; overflow: hidden; transition: border-color .15s; }
+  .card:hover { border-color: rgba(255,255,255,.15); }
+  .card.healthy {}
+  .card.degraded { border-left: 3px solid #FBD34D; }
+  .card.critical { border-left: 3px solid #F87171; }
+  .card.nodd { border-left: 3px solid #374151; opacity: .75; }
+  .card-body { padding: 16px; }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .svc-name { font-family: 'SF Mono', Monaco, monospace; font-size: .8125rem; font-weight: 500; color: #fff; }
+  .svc-meta { font-size: .7rem; color: #6B7280; margin-top: 2px; }
+  .card-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 600; color: #fff; flex-shrink: 0; }
+  .ver-badge { font-family: monospace; font-size: .7rem; background: rgba(255,255,255,.08); color: #D1D5DB; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+  .status-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.healthy { background: #4ADE80; }
+  .dot.degraded { background: #FBD34D; }
+  .dot.critical { background: #F87171; }
+  .dot.nodd { background: #374151; }
+  .status-text { font-size: .75rem; }
+  .s-healthy { color: #4ADE80; } .s-degraded { color: #FBD34D; } .s-critical { color: #F87171; } .s-nodd { color: #6B7280; }
+  .deploy-time { font-size: .7rem; color: #6B7280; }
+  .pr-link { font-size: .7rem; color: #A78BFA; text-decoration: none; display: flex; align-items: center; gap: 3px; }
+  .pr-link:hover { color: #C4B5FD; }
+  .metrics { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.2); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: .8125rem; }
+  .metric-label { font-size: .65rem; color: #6B7280; margin-bottom: 2px; }
+  .metric-val { font-family: monospace; }
+  .mv-ok { color: #D1D5DB; } .mv-warn { color: #FBD34D; } .mv-bad { color: #F87171; font-weight: 600; }
+  .divider { width: 1px; height: 24px; background: rgba(255,255,255,.08); }
+  .apm-link { font-size: .7rem; color: #A78BFA; text-decoration: none; margin-left: auto; display: flex; align-items: center; gap: 3px; }
+  .apm-link:hover { color: #C4B5FD; }
+  .nodd-msg { font-size: .75rem; color: #6B7280; display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,.2); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 3px; font-size: .75rem; color: #D1D5DB; }
+  .compliance { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge-ok { font-size: .65rem; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 4px; background: rgba(74,222,128,.12); color: #4ADE80; }
+  .badge-err { font-size: .65rem; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 4px; background: rgba(248,113,113,.12); color: #F87171; }
+  .badge-warn { font-size: .65rem; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 4px; background: rgba(251,211,77,.12); color: #FBD34D; }
+  .jira-toggle { width: 100%; text-align: left; background: none; border: none; color: #9CA3AF; font-size: .75rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0; }
+  .jira-toggle:hover { color: #D1D5DB; }
+  .jira-items { border-top: 1px solid rgba(255,255,255,.06); background: rgba(0,0,0,.2); padding: 10px 16px; }
+  .jira-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; text-decoration: none; }
+  .jira-item:last-child { margin-bottom: 0; }
+  .jira-key { font-family: monospace; font-size: .7rem; color: #A78BFA; flex-shrink: 0; }
+  .jira-item:hover .jira-key { color: #C4B5FD; }
+  .jira-sum { font-size: .7rem; color: #6B7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jira-item:hover .jira-sum { color: #9CA3AF; }
+  .footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; font-size: .75rem; color: #4B5563; }
+  .footer-signals { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .empty { text-align: center; color: #4B5563; padding: 4rem 0; font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="glow-tr"></div>
+<div class="glow-bl"></div>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const BUS = ['All','Business Solutions','Consumer Solutions','Payment Solutions','Enterprise'];
+
+const OPS_OWNERS = {
+  'Brett Fieber':        { i: 'BF', bg: '#3B82F6' },
+  'Niharika Penmathsa':  { i: 'NP', bg: '#8B5CF6' },
+  'Rolland Schnell':     { i: 'RS', bg: '#10B981' },
+  'Jason Gonzalez':      { i: 'JG', bg: '#F59E0B' },
+  'Nate Swenson':        { i: 'NS', bg: '#14B8A6' },
+  'Graham Hommel':       { i: 'GH', bg: '#6366F1' },
+  'Zack Kouba':          { i: 'ZK', bg: '#EC4899' },
+  'Ben Foran':           { i: 'BF', bg: '#EAB308' },
+};
+
+const SERVICES = [
+  { name:'submission-service', project:'SUB', bu:'Business Solutions', owner:'Rolland Schnell', version:'r2026.03.17', hoursAgo:2, health:'degraded', err:2.4, p95:812, hasDD:true, hasCT:true, ctKey:'EO-2015', hasFV:true, items:[{key:'SUB-2981',sum:'Fix loan status sync race condition'},{key:'SUB-2979',sum:'Add retry logic for Confluent producer'},{key:'SUB-2977',sum:'Update rate limiting headers'}], pr:847, prUrl:'https://github.com/loanpal-engineering/submission-service/pull/847' },
+  { name:'origin', project:'POSFP', bu:'Business Solutions', owner:'Brett Fieber', version:'r2026.03.16', hoursAgo:18, health:'healthy', err:0.08, p95:220, hasDD:true, hasCT:true, ctKey:'EO-2014', hasFV:true, items:[{key:'POSFP-4821',sum:'Solar HELOC origination flow phase 2'},{key:'POSFP-4819',sum:'Add document milestone tracking'},{key:'POSFP-4815',sum:'Fix contractor signature line'},{key:'POSFP-4812',sum:'CFA persona UX updates'},{key:'POSFP-4808',sum:'Payment instrument improvements'}], pr:1203, prUrl:'https://github.com/loanpal-engineering/origin/pull/1203' },
+  { name:'documents-api', project:'POSFP', bu:'Business Solutions', owner:'Brett Fieber', version:'r2026.03.14', hoursAgo:72, health:'healthy', err:0.21, p95:185, hasDD:true, hasCT:true, ctKey:'EO-2011', hasFV:true, items:[{key:'POSFP-4799',sum:'DocuSign retry improvements'},{key:'POSFP-4795',sum:'Cache invalidation fix for generated docs'}], pr:589, prUrl:'https://github.com/loanpal-engineering/documents-api/pull/589' },
+  { name:'platform-communications', project:'POSFP', bu:'Business Solutions', owner:'Rolland Schnell', version:'r2026.03.15', hoursAgo:48, health:'critical', err:8.1, p95:4200, hasDD:true, hasCT:true, ctKey:'EO-2013', hasFV:true, items:[{key:'POSFP-4790',sum:'Email template service refactor'},{key:'POSFP-4788',sum:'SMS provider failover'}], pr:201, prUrl:'https://github.com/loanpal-engineering/platform-communications/pull/201' },
+  { name:'approval', project:'POSFP', bu:'Business Solutions', owner:'Rolland Schnell', version:'r2026.03.11', hoursAgo:140, health:'healthy', err:0.05, p95:140, hasDD:true, hasCT:false, ctKey:null, hasFV:true, items:[{key:'POSFP-4780',sum:'Fraud watchlist ID verification'},{key:'POSFP-4775',sum:'Remote applicant co-applicant flow'}], pr:412, prUrl:'https://github.com/loanpal-engineering/approval/pull/412' },
+  { name:'funding-bridge-service', project:'POSFP', bu:'Business Solutions', owner:'Jason Gonzalez', version:'r2026.03.17', hoursAgo:4, health:'healthy', err:0.33, p95:290, hasDD:true, hasCT:true, ctKey:'EO-2016', hasFV:true, items:[{key:'POSFP-4822',sum:'ACH funding window fix'},{key:'POSFP-4820',sum:'Wire transfer status webhook'},{key:'POSFP-4817',sum:'Funding aggregation metrics'}], pr:334, prUrl:'https://github.com/loanpal-engineering/funding-bridge-service/pull/334' },
+  { name:'fund-controller-svc', project:'FV3', bu:'Business Solutions', owner:'Jason Gonzalez', version:'r2026.03.10', hoursAgo:168, health:'healthy', err:0.12, p95:310, hasDD:true, hasCT:true, ctKey:'EO-2009', hasFV:false, items:[{key:'FV3-412',sum:'Ledger reconciliation improvements'}], pr:88, prUrl:'https://github.com/loanpal-sawbridge/fund-controller-svc/pull/88' },
+  { name:'homeowner-app', project:'CA', bu:'Consumer Solutions', owner:'Ben Foran', version:'r2026.03.17', hoursAgo:6, health:'healthy', err:0.41, p95:510, hasDD:true, hasCT:true, ctKey:'EO-2017', hasFV:true, items:[{key:'CA-881',sum:'Energy insights tab prototype'},{key:'CA-879',sum:'Arcadia API integration'},{key:'CA-875',sum:'Projects tab UX updates'}], pr:2091, prUrl:'https://github.com/loanpal-engineering/homeowner-app/pull/2091' },
+  { name:'goodleap-home (mobile)', project:'CA', bu:'Consumer Solutions', owner:'Ben Foran', version:'r2026.03.12', hoursAgo:112, health:'nodd', err:null, p95:null, hasDD:false, hasCT:false, ctKey:null, hasFV:false, items:[], pr:null, prUrl:null },
+  { name:'fund-ledger', project:'FV3', bu:'Payment Solutions', owner:'Nate Swenson', version:'r2026.03.16', hoursAgo:20, health:'healthy', err:0.09, p95:195, hasDD:true, hasCT:true, ctKey:'EO-2012', hasFV:true, items:[{key:'FV3-419',sum:'Payment instrument ledger sync'},{key:'FV3-417',sum:'Investor reconciliation batch fix'},{key:'FV3-415',sum:'Wire status notification timing'}], pr:156, prUrl:'https://github.com/loanpal-sawbridge/fund-ledger/pull/156' },
+  { name:'fund-data', project:'FV3', bu:'Payment Solutions', owner:'Nate Swenson', version:'r2026.03.13', hoursAgo:96, health:'healthy', err:0.18, p95:240, hasDD:true, hasCT:true, ctKey:'EO-2010', hasFV:true, items:[{key:'FV3-411',sum:'DLT pipeline improvements'},{key:'FV3-409',sum:'Warehouse sync latency fix'}], pr:143, prUrl:'https://github.com/loanpal-sawbridge/fund-data/pull/143' },
+  { name:'authorization-service', project:'PIAAMT', bu:'Enterprise', owner:'Graham Hommel', version:'r2026.03.09', hoursAgo:192, health:'healthy', err:0.04, p95:98, hasDD:true, hasCT:true, ctKey:'EO-2007', hasFV:true, items:[{key:'PIAAMT-201',sum:'Okta group sync improvements'}], pr:78, prUrl:'https://github.com/loanpal-sawbridge/authorization-service/pull/78' },
+  { name:'eds-lake', project:'DATA', bu:'Enterprise', owner:'Zack Kouba', version:'r2026.03.11', hoursAgo:144, health:'degraded', err:1.8, p95:1900, hasDD:true, hasCT:false, ctKey:null, hasFV:false, items:[{key:'DATA-2366',sum:'Deprecate main_dev catalog across repos'},{key:'DATA-2369',sum:'Schema creation with Databricks Asset Bundles'}], pr:67, prUrl:'https://github.com/loanpal-engineering/eds-lake/pull/67' },
+  { name:'asset-searchsync-svc', project:'AMD', bu:'Enterprise', owner:'Graham Hommel', version:'r2026.03.08', hoursAgo:218, health:'nodd', err:null, p95:null, hasDD:false, hasCT:false, ctKey:null, hasFV:false, items:[], pr:44, prUrl:'https://github.com/loanpal-sawbridge/asset-searchsync-svc/pull/44' },
+];
+
+function timeAgo(h) {
+  if (h < 1) return 'just now';
+  if (h < 24) return `${h}h ago`;
+  return `${Math.round(h/24)}d ago`;
+}
+
+function Card({ s }) {
+  const [open, setOpen] = useState(false);
+  const owner = OPS_OWNERS[s.owner] || { i: '?', bg: '#6B7280' };
+  const errCls = s.err === null ? 'mv-ok' : s.err > 5 ? 'mv-bad' : s.err > 1 ? 'mv-warn' : 'mv-ok';
+  const p95Cls = s.p95 === null ? 'mv-ok' : s.p95 > 2000 ? 'mv-bad' : s.p95 > 800 ? 'mv-warn' : 'mv-ok';
+  const sLabel = { healthy:'Healthy', degraded:'Degraded', critical:'Critical', nodd:'No APM data' }[s.health];
+  const ddSvc = s.name.replace(/-/g,'_');
+  const jiraBase = 'https://goodleap.atlassian.net/browse/';
+  return (
+    <div className={`card ${s.health}`}>
+      <div className="card-body">
+        <div className="card-top">
+          <div><div className="svc-name">{s.name}</div><div className="svc-meta">{s.project} Â· {s.owner}</div></div>
+          <div className="card-right">
+            <div className="avatar" style={{background: owner.bg}}>{owner.i}</div>
+            <span className="ver-badge">{s.version}</span>
+          </div>
+        </div>
+        <div className="status-row">
+          <span className={`dot ${s.health}`}></span>
+          <span className={`status-text s-${s.health}`}>{sLabel}</span>
+          <span className="deploy-time">Â· {timeAgo(s.hoursAgo)}</span>
+          {s.pr && <a href={s.prUrl} target="_blank" className="pr-link">â PR #{s.pr}</a>}
+        </div>
+        {s.hasDD ? (<div className="metrics"><div><div className="metric-label">Error rate</div><div className={`metric-val ${errCls}`}>{s.err !== null ? `${s.err.toFixed(2)}%` : 'â'}</div></div><div className="divider"></div><div><div className="metric-label">p95</div><div className={`metric-val ${p95Cls}`}>{s.p95 !== null ? `${s.p95}ms` : 'â'}</div></div><a href={`https://app.datadoghq.com/apm/services/${ddSvc}?env=prod`} target="_blank" className="apm-link">â¡ APM</a></div>) : (<div className="nodd-msg">â  No Datadog APM â <code>DD_VERSION</code> not set</div>)}
+        <div className="compliance">
+          {s.hasCT ? <a href={jiraBase + s.ctKey} target="_blank" className="badge-ok">â {s.ctKey}</a> : <span className="badge-err">â No Change ticket</span>}
+          {s.hasFV < <span className="badge-ok">â Fix Version</span> : <span className="badge-err">â No Fix Version</span>}
+          {s.hasCT && s.items.length === 0 && <span className="badge-warn">â  No items linked</span>}
+        </div>
+        {s.items.length > 0 && <button className="jira-toggle" onClick={() => setOpen(open)}><span>ð¡ {s.items.length} item{s.items.length !== 1 ? 's' : ''} in {s.version}</span><span>{open ? 'â²' : 'â¼'}</span></button>}
+      </div>
+      {open && s.items.length > 0 && <div className="jira-items">{s.items.map(item => <a key={item.key} href={jiraBase+item.key} target="_blank" className="jira-item"><span className="kira-key">{item.key}</span><span className="jira-sum">{item.sum}</span></a>)}</div>}
+    </div>
+  );
+}
+
+function BUSection({ name, services }) {
+  if (!services.length) return null;
+  return (<div className="bu-section"><div className="bu-header"><span className="bu-name">{name}</span><span className="bu-count">{services.length}</span><div className="bu-line"></div></div><div className="grid">{services.map(s => <Card key={s.name} s={s} />)}</div></div>);
+}
+
+function App() {
+  const [bu, setBU] = useState('All');
+  const [q, setQ] = useState('');
+  const filtered = useMemo(() => { const lq = q.toLowerCase(); return SERVICES.filter(s => (bu === 'All' || s.bu === bu) && (!lq || s.name.includes(lq) || s.project.toLowerCase().includes(lq) || s.owner.toLowerCase().includes(lq))); }, [bu, q]);
+  const stats = useMemo(() => ({ total: filtered.length, healthy: filtered.filter(s => s.health === 'healthie').length, issues: filtered.filter(s => s.health === 'critical' || s.health === 'degraded').length, nodd: filtered.filter(s => s.health === 'nodd').length, noCT: filtered.filter(s => !s.hasCT).length, noFV: filtered.filter(s => !s.hasFV).length }), [filtered]);
+  const buGroups = bu === 'All' ? ['Business Solutions','Consumer Solutions','Payment Solutions','Enterprise'] : [bu];
+  return (
+    <div className="wrap">
+      <div className="top"><div><span className="badge">Technology Operations</span><h1>Production Release Dashboard</h1><p className="sub">GitHub Â· Jira Â· Datadog APM</p><div className="live"><span className="live-dot"></span>Live Â· signals from all three</div></div><button className="refresh-btn" onClick={() => window.location.reload()}>â» Refresh</button></div>
+      <div className="stats">
+        <div className="stat"><div className="stat-label">Services</div><div className="stat-val c-white">{stats.total}</div></div>
+        <div className="stat"><div className="stat-label">Healthy</div><div className="stat-val c-green">{stats.healthy}</div></div>
+        <div className="stat"><div className="stat-label">Degraded / critical</div><div className={`stat-val ${stats.issues > 0 ? 'c-red' : 'c-white'}`}>{stats.issues}</div></div>
+        <div className="stat"><div className="stat-label">No APM signal</div><div className={`stat-val ${stats.nodd > 0 ? 'c-amber' : 'c-white'}`}>{stats.nodd}</div></div>
+        <div className="stat"><div className="stat-label">Missing Change ticket</div><div className={`stat-val ${stats.noCT > 0 ? 'c-red' : 'c-white'}`}>{stats.noCT}</div></div>
+        <div className="stat"><div className="stat-label">Missing Fix Version</div><div className={`stat-val ${stats.noFV > 0 ? 'c-red' : 'c-white'}`}>{stats.noFV}</div></div>
+      </div>
+      <div className="filters">{BUS.map(b => <button key={b} className={`tab ${bu === b ? 'active' : ''}`} onClick={() => setBU(b)}>{b}</button>)}<div className="search"><span className="search-ico">â</span><input type="text" placeholder="Search services..." value={q} onChange={e => setQ(e.target.value)} /></div></div>
+      {filtered.length === 0 ? <div className="empty">No services match your filter.</div> : buGroups.map(b => <BUSection key={b} name={b} services={filtered.filter(s => s.bu === b)} />)}
+      <div className="footer"><div className="footer-signals"><span>â GitHub â merge to main</span><span>ð¡ Jira â Fix Version + Change ticket</span><span>â¡ Datadog â error rate + p95</span></div><span>OPS-4939 Â· OPS-4940 Â· OPS-4943</span></div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
